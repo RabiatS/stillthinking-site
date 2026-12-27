@@ -99,8 +99,8 @@ function subjectsSheet() {
 }
 function infoSheet() {
   const about = [
-    ['Today’s question', 'A new one every day, the same for everyone. Share how it went and nobody sees the answer.'],
-    ['Your subjects', 'For more, choose any of the eight. You get one question a day from each, at your own level. Change them whenever you like.'],
+    ['Today’s question', 'Share how it went and nobody sees the answer.'],
+    ['Your subjects', 'One question a day from each one you choose. Change them whenever you like.'],
     ['Your streak', 'A day counts once you finish any question. You do not have to finish them all, or get it right first time.'],
     ['Your level', 'Each subject has its own. Two right first time in a row moves you up. Needing the working two days in a row moves you down.'],
     ['The example', 'It is the same kind of problem with different numbers. Drag across it, or use the arrow keys, to move through the working at your own speed.'],
@@ -116,7 +116,7 @@ function today() {
   const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], weekday = new Date().getDay()
   const cards = [shared, ...subjects].map(r => {
     const P = app.question(r.id), level = app.level(r.id), outcome = app.outcome(r.id), bright = isBright(r.id, level)
-    return h(r === shared ? 'a.card.shared' : 'a.card', { href: `#/${r.id}` }, h('div', h('span.name', r.name, r === shared && h('span', ', the same for everyone')), P ? promptOf(P) : h('span.math.story', 'Choose your level'), outcome && h('span.said', 'Done')),
+    return h(r === shared ? 'a.card.shared' : 'a.card', { href: `#/${r.id}` }, h('div', h('span.name', r.name), P ? promptOf(P) : h('span.math.story', 'Choose your level'), outcome && h('span.said', 'Done')),
       P && (outcome ? handwriting([`=${P.answer}`], bright) : figure(P, bright)))
   })
   screen({
@@ -127,7 +127,7 @@ function today() {
         next ? h('button.main', { onclick: () => go(`#/${next.id}`) }, `${done ? 'Continue' : 'Start'} with ${next === shared ? 'today’s question' : next.name}`) : shareButton(app.result, 'Share today'),
         h('.streak', h('div', streak.length ? [h('.count', streak.length), h('.dim', streak.length === 1 ? 'day in a row' : 'days in a row')] : h('.soon', 'Starts today')),
           h('.week', { 'aria-hidden': 'true' }, streak.week.map((on, i) => h(on ? '.on' : 'div', h('i'), days[(weekday + 1 + i) % 7]))))),
-      h('section.cards', cards, !app.hasChosen && h('p.more', 'Want more? Pick the subjects you want to keep, each at your own level.'), h('button.wide-button', { onclick: subjectsSheet }, 'Choose subjects'))),
+      h('section.cards', cards, h('button.wide-button', { onclick: subjectsSheet }, 'Choose subjects'))),
   })
 }
 
