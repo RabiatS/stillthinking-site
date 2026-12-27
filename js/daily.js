@@ -1,5 +1,6 @@
-// Picks the day's question. The same seed as the app, so everyone gets the same one.
-import { make, answer } from './problem.js'
+// Picks the day's question from the bank, in the same order as the app, so everyone gets the same one.
+import { builtIn, answer } from './problem.js'
+import { read, turn, kindsAt } from './bank-reader.js'
 import { prompt, ask, steps } from './lesson.js'
 
 export const realms = [
@@ -16,53 +17,32 @@ export const realmNamed = id => realms.find(r => r.id === id)
 export const maxLevel = 6
 export const levelName = level => level === maxLevel ? 'Advanced' : `Level ${level}`
 
-const all64 = (1n << 64n) - 1n
-function random(seed) {
-  let state = seed
-  const next = () => {
-    state = (state + 0x9E3779B97F4A7C15n) & all64
-    let z = state
-    z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & all64
-    z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & all64
-    return z ^ (z >> 31n)
-  }
-  // Swift's own way of fitting 64 random bits into a range.
-  return (low, high) => {
-    const size = BigInt(high - low + 1)
-    let m = next() * size
-    if ((m & all64) < size) {
-      const least = ((1n << 64n) - size) % size
-      while ((m & all64) < least) m = next() * size
-    }
-    return low + Number(m >> 64n)
-  }
-}
-
 const stories = new Set(['betterDeal', 'discount', 'breakEven', 'positiveTest', 'fence', 'necklace', 'sphereTriangle', 'evenMatrix', 'queue'])
 const matrices = new Set(['matrixTimes', 'determinant', 'eigen'])
 const unpictured = new Set(['chain', 'secondOrder'])
 
-function problem(realm, level, day, salt) {
-  let hash = 0xCBF29CE484222325n
-  for (const byte of new TextEncoder().encode(`${realm}|${level}|${day}|${salt}`)) hash = ((hash ^ BigInt(byte)) * 0x100000001B3n) & all64
-  const P = make(realm, level, random(hash))
-  P.key = `${P.k} ${P.v}`
+function problem(kind, row) {
+  if (!kind.built) return { kind, row, key: `${kind.name} ${row}`, ...read(kind, row) }
+  const P = builtIn(kind.name, kind.deck[row])
+  P.key = `${kind.name} ${row}`
   P.answer = answer(P)
   P.prompt = prompt(P); P.ask = ask(P); P.steps = steps(P)
   P.isStory = stories.has(P.k); P.isMatrix = matrices.has(P.k); P.hasFigure = !unpictured.has(P.k)
   return P
 }
 
-export const question = (realm, level, day) => problem(realm, level, day, 0)
+export const question = (realm, level, day) => problem(...turn(realm, level, day))
+
+/** The same kind with different numbers, from the half of its questions that are months away. */
 export function example(realm, level, day) {
-  const today = question(realm, level, day)
-  for (let salt = 1; salt <= 40; salt++) {
-    const other = problem(realm, level, day, salt)
-    if (other.key !== today.key && other.answer !== today.answer) return other
-  }
-  return problem(realm, level, day, 1)
+  const [kind, row] = turn(realm, level, day), today = problem(kind, row), count = kind.deck.length
+  const other = i => problem(kind, (row + Math.floor(count / 2) + i) % count)
+  for (let i = 0; i < count; i++) { const P = other(i); if (P.answer !== today.answer) return P }
+  return other(0)
 }
-export const sample = (realm, level) => problem(realm, level, -1, 99)
+export const sample = (realm, level) => { const first = kindsAt(realm, level)[0]; return problem(first, first.deck.length - 1) }
+/** Names the day's kind. A level's first kind goes by the level alone, as it did before there were more. */
+export const kindName = (realm, level, day) => { const [kind] = turn(realm, level, day); return `${realm}.${level}` + (kind.built ? '' : `.${kind.name}`) }
 
 /** Days since 1 January 2027 where the person is. */
 export const dayNumber = (now = new Date()) => Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2027, 0, 1)) / 864e5)

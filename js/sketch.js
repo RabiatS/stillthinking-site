@@ -105,8 +105,8 @@ export class Sketch {
 }
 
 const left = 10, top = 4, width = 84, height = 54
-const tick = span => [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(t => span / t <= 7) ?? 2000
-const label = v => v < 0 ? `−${short(-v)}` : short(v)
+const tick = span => [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(t => span / t <= 7) ?? 10000
+const label = v => v < 0 ? `−${label(-v)}` : v >= 10000 ? `${short(v / 1000)}k` : short(v)
 const clamp = (v, [low, high]) => Math.min(Math.max(v, low), high)
 
 /** Maps graph coordinates onto the sketch and draws axes, curves and slope fields. */
@@ -149,6 +149,10 @@ export class Graph {
   }
   segment(a, b, color, { drawn, opacity, width: w = 0.8 } = {}) {
     this.s.line([this.point(...a), this.point(...b)], color, { width: w, opacity, drawn })
+  }
+  /** A line through graph coordinates, kept inside the plotting area. */
+  path(points, color, options) {
+    this.s.clipped(left - 1, top - 1, width + 2, height + 2, () => this.s.line(points.map(p => this.point(p.x, p.y)), color, options))
   }
   field(slope) {
     const { x, y } = this, stretch = (height / (y[1] - y[0])) / (width / (x[1] - x[0]))

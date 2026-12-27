@@ -1,5 +1,5 @@
 // What is remembered, in this browser only. Same rules as the app's AppModel.swift.
-import { realms, realmNamed, maxLevel, dayNumber, question, example, dateOf } from './daily.js'
+import { realms, realmNamed, maxLevel, dayNumber, question, example, kindName, dateOf } from './daily.js'
 const key = 'stillthinking.v1'
 const isWhole = (n, low, high) => Number.isInteger(n) && n >= low && n <= high
 
@@ -18,7 +18,7 @@ export function clean(raw) {
       if (o && isWhole(o.level, 1, maxLevel) && isWhole(o.tries, 0, 1e6) && typeof o.isSolved === 'boolean') (out.outcomes[day] ??= {})[id] = { level: o.level, tries: o.tries, isSolved: o.isSolved }
     }
   }
-  if (Array.isArray(raw.examplesSeen)) out.examplesSeen = raw.examplesSeen.filter(s => typeof s === 'string' && /^[a-z]+\.[1-6]$/.test(s))
+  if (Array.isArray(raw.examplesSeen)) out.examplesSeen = raw.examplesSeen.filter(s => typeof s === 'string' && /^[a-z]+\.[1-6](\.[a-zA-Z0-9]+)?$/.test(s))
   if (Array.isArray(raw.subjects)) { const s = realms.map(r => r.id).filter(id => raw.subjects.includes(id)); if (s.length) out.subjects = s }
   return out
 }
@@ -44,8 +44,8 @@ export const app = {
   setLevel(id, level) { sync(); saved.levels[id] = { level, run: 0 }; save() },
   question: id => app.level(id) && question(id, app.level(id), day),
   example: id => app.level(id) && example(id, app.level(id), day),
-  hasSeenExample: id => saved.examplesSeen.includes(`${id}.${app.level(id)}`),
-  markExampleSeen(id) { sync(); if (!app.hasSeenExample(id)) { saved.examplesSeen.push(`${id}.${app.level(id)}`); save() } },
+  hasSeenExample: id => saved.examplesSeen.includes(kindName(id, app.level(id), day)),
+  markExampleSeen(id) { sync(); if (!app.hasSeenExample(id)) { saved.examplesSeen.push(kindName(id, app.level(id), day)); save() } },
   get doneToday() { return app.subjects.filter(r => app.outcome(r.id)).length },
   get next() { return app.subjects.find(r => !app.outcome(r.id)) ?? null },
   /** Counts once a day. Two clean days in a row move the level up, two that needed the working move it down. */

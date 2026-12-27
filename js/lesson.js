@@ -91,7 +91,7 @@ case 'betterDeal': { return `Pick the better deal. How many cents is each egg?` 
 case 'discount': { return `How many dollars do you pay?` }
 case 'breakEven': { return `At how many visits do both cost the same?` }
 case 'positiveTest': { return `You test positive. What is the chance you have it, in percent?` }
-case 'fence': { return `What is the largest area you can enclose, in square metres?` }
+case 'fence': { return `What is the largest area you can enclose, in square meters?` }
 case 'twoSquares': { return `How many pairs of whole numbers (a, b) work? Negatives and zero count.` }
 case 'necklace': { return `How many different rings are there?` }
 case 'sphereTriangle': { return `What is the area of the triangle?` }

@@ -1,7 +1,7 @@
 // The screens. Each one builds its own elements; text always goes in as text, never as markup.
 import { app, load, canSave, LevelFinder } from './state.js'
 import { realms, realmNamed, levelName, maxLevel, sample } from './daily.js'
-import { draw } from './figures.js'
+import { draw } from './picture.js'
 import { Sketch, surface, palette, serif } from './sketch.js'
 import { printed, handwriting, spoken } from './pen.js'
 import { Scrubber } from './scrubber.js'

@@ -17,6 +17,7 @@ export function parse(string) {
 }
 
 const isLetter = c => /\p{L}/u.test(c)
+const short = new Set(['of', 'by', 'is', 'it', 'in', 'to', 'at', 'ln'])
 /** Variables are one letter, or two side by side as in dx. Longer runs are words. */
 function isInWord(i, tokens) {
   const joins = t => t && t.place === 'line' && isLetter(t.c)
@@ -24,7 +25,7 @@ function isInWord(i, tokens) {
   while (joins(tokens[a - 1])) a--
   while (joins(tokens[b + 1])) b++
   const run = tokens.slice(a, b + 1).map(t => t.c).join('')
-  return run.length > 2 || run === 'of' || run === 'by'
+  return run.length > 2 || (tokens[i].place === 'line' && short.has(run))
 }
 
 export const spoken = s => s.replaceAll('}^{', ' to ').replaceAll('^2', ' squared').replaceAll('^3', ' cubed').replaceAll('^', ' to the power ')
