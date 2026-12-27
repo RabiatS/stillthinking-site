@@ -1,6 +1,6 @@
 // The screens. Each one builds its own elements; text always goes in as text, never as markup.
 import { app, load, canSave, LevelFinder } from './state.js'
-import { realms, realmNamed, levelName, maxLevel, sample } from './daily.js'
+import { realms, realmNamed, shared, sharedNumber, levelName, maxLevel, sample } from './daily.js'
 import { draw } from './picture.js'
 import { Sketch, surface, palette, serif } from './sketch.js'
 import { printed, handwriting, spoken } from './pen.js'
@@ -61,7 +61,6 @@ function screen({ title, content, header = [], onKey = null, onLeave = () => {} 
 }
 function show() {
   document.querySelector('dialog')?.close()
-  if (!app.hasChosen) return welcome()
   const realm = realmNamed(location.hash.slice(2))
   realm ? new Question(realm).start() : today()
 }
@@ -73,16 +72,6 @@ const checkDay = () => { if (app.refreshDay()) { lastShown = null; show() } }
 addEventListener('visibilitychange', checkDay); setInterval(checkDay, 30_000)
 addEventListener('pageshow', e => { if (e.persisted) { load(); show() } })
 
-function welcome() {
-  screen({
-    content: h('.welcome.stack', daySquare(0.84), h('h1', 'Still Thinking'), h('p.serif.dim', 'One question a day, so what you learned stays yours.'),
-      h('button.main', { onclick: () => { lastShown = null; chooseFirst() } }, 'Start')),
-  })
-}
-function chooseFirst() {
-  const chosen = new Set(), next = h('button.main', { disabled: true, onclick: () => { app.setSubjects(chosen); go('#/'); if (!canSave()) say('This browser is not saving. Your streak will not be kept.') } }, 'Continue')
-  screen({ title: 'Choose subjects', content: h('.narrow.stack', picker(chosen, () => { next.disabled = !chosen.size }), next) })
-}
 function picker(chosen, onChange) {
   const rows = realms.map(r => {
     const svg = icon('info'); svg.replaceChildren()
@@ -103,13 +92,15 @@ function sheet(label, ...content) {
   document.body.append(box); box.showModal()
   return box
 }
+const warnIfNotSaving = () => { if (!canSave()) say('This browser is not saving. Your streak will not be kept.') }
 function subjectsSheet() {
-  const chosen = new Set(app.subjects.map(r => r.id)), done = h('button.main', { onclick: () => { app.setSubjects(chosen); box.close(); show() } }, 'Done')
+  const chosen = new Set(app.subjects.map(r => r.id)), done = h('button.main', { onclick: () => { app.setSubjects(chosen); box.close(); show(); warnIfNotSaving() } }, 'Done')
   const box = sheet('Choose subjects', h('.stack', picker(chosen, () => { done.disabled = !chosen.size }), h('.pair', h('button', { onclick: () => box.close() }, 'Cancel'), done)))
 }
 function infoSheet() {
   const about = [
-    ['Your subjects', 'One question a day from each one you choose. Pick just one or all of them, and change them whenever you like.'],
+    ['Today’s question', 'A new one every day, the same for everyone. Share how it went and nobody sees the answer.'],
+    ['Your subjects', 'For more, choose any of the eight. You get one question a day from each, at your own level. Change them whenever you like.'],
     ['Your streak', 'A day counts once you finish any question. You do not have to finish them all, or get it right first time.'],
     ['Your level', 'Each subject has its own. Two right first time in a row moves you up. Needing the working two days in a row moves you down.'],
     ['The example', 'It is the same kind of problem with different numbers. Drag across it, or use the arrow keys, to move through the working at your own speed.'],
@@ -120,31 +111,33 @@ function infoSheet() {
 }
 
 function today() {
-  const { subjects, next, doneToday: done, streak } = app, left = subjects.length - done
+  const { subjects, next, doneToday: done, streak, today: all } = app, left = all.length - done
   const count = n => n === 1 ? '1 question' : `${n} questions`
   const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], weekday = new Date().getDay()
-  const cards = subjects.map(r => {
+  const cards = [shared, ...subjects].map(r => {
     const P = app.question(r.id), level = app.level(r.id), outcome = app.outcome(r.id), bright = isBright(r.id, level)
-    return h('a.card', { href: `#/${r.id}` }, h('div', h('span.name', r.name), P ? promptOf(P) : h('span.math.story', 'Choose your level'), outcome && h('span.said', 'Done')),
+    return h(r === shared ? 'a.card.shared' : 'a.card', { href: `#/${r.id}` }, h('div', h('span.name', r.name, r === shared && h('span', ', the same for everyone')), P ? promptOf(P) : h('span.math.story', 'Choose your level'), outcome && h('span.said', 'Done')),
       P && (outcome ? handwriting([`=${P.answer}`], bright) : figure(P, bright)))
   })
   screen({
     header: [h('span.title', ''), Object.assign(tool('info', 'How this works', infoSheet), { className: 'round right' })],
     content: h('.today',
-      h('section.hero', daySquare(done / subjects.length),
-        h('.words', h('h1', !next ? 'Done for today' : done ? 'Still thinking' : 'Ready to think?'), h('p.dim', !next ? 'New questions tomorrow.' : `${count(left)} ${done ? 'to go' : 'today'}`)),
-        next ? h('button.main', { onclick: () => go(`#/${next.id}`) }, `${done ? 'Continue' : 'Start'} with ${next.name}`) : h('button.main', { onclick: share }, icon('share'), 'Share today'),
+      h('section.hero', daySquare(done / all.length),
+        h('.words', h('h1', !next ? 'Done for today' : done ? 'Still thinking' : 'Ready to think?'), h('p.dim', !next ? app.hasChosen ? 'New questions tomorrow.' : 'A new question tomorrow.' : `${count(left)} ${done ? 'to go' : 'today'}`)),
+        next ? h('button.main', { onclick: () => go(`#/${next.id}`) }, `${done ? 'Continue' : 'Start'} with ${next === shared ? 'today’s question' : next.name}`) : shareButton(app.result, 'Share today'),
         h('.streak', h('div', streak.length ? [h('.count', streak.length), h('.dim', streak.length === 1 ? 'day in a row' : 'days in a row')] : h('.soon', 'Starts today')),
           h('.week', { 'aria-hidden': 'true' }, streak.week.map((on, i) => h(on ? '.on' : 'div', h('i'), days[(weekday + 1 + i) % 7]))))),
-      h('section.cards', cards, h('button.wide-button', { onclick: subjectsSheet }, 'Choose subjects'))),
+      h('section.cards', cards, !app.hasChosen && h('p.more', 'Want more? Pick the subjects you want to keep, each at your own level.'), h('button.wide-button', { onclick: subjectsSheet }, 'Choose subjects'))),
   })
 }
 
 // One subject's question: level, example, answer, working
 const digits = '1234567890'
 class Question {
-  tries = 0; typed = ''
-  constructor(realm) { this.realm = realm; this.id = realm.id }
+  typed = ''
+  get tries() { return app.tries(this.id) }
+  set tries(n) { app.setTries(this.id, n) }
+  constructor(realm) { this.realm = realm; this.id = realm.id; this.isShared = realm === shared }
   start() {
     if (!app.level(this.id)) this.levels()
     else if (app.outcome(this.id)) this.worked(app.question(this.id), true)
@@ -153,8 +146,9 @@ class Question {
   screen(options, canChange = true) {
     const level = app.level(this.id)
     screen({ title: this.realm.name, ...options, header: [
-      Object.assign(tool('back', 'Back to today', () => go('#/')), { className: 'round' }), h('span.title', this.realm.name),
-      canChange && level && !app.outcome(this.id) && h('button.right', { onclick: () => this.levels() }, levelName(level))] })
+      Object.assign(tool('back', 'Back to today', () => go('#/')), { className: 'round' }),
+      this.isShared ? h('span.title.two', h('span', 'Still Thinking'), h('span.dim', `Today’s question, day ${sharedNumber(app.day)}`)) : h('span.title', this.realm.name),
+      this.isShared ? Object.assign(tool('info', 'How this works', infoSheet), { className: 'round right' }) : canChange && level && !app.outcome(this.id) && h('button.right', { onclick: () => this.levels() }, levelName(level))] })
   }
   pick(level) { this.typed = ''; this.tries = 0; app.setLevel(this.id, level); this.example() }
   levels() {
@@ -176,22 +170,24 @@ class Question {
   example() { app.markExampleSeen(this.id); this.worked(app.example(this.id), false) }
   solve() {
     const P = app.question(this.id), side = h('.row')
-    const showSide = () => side.replaceChildren(...(app.outcome(this.id) ? [h('button', { onclick: () => this.worked(P, true) }, 'See it worked')]
+    const showSide = () => side.replaceChildren(...(app.outcome(this.id) ? [h('button', { onclick: () => this.worked(P, true) }, 'See it worked'), this.isShared && this.onward()].filter(Boolean)
       : [h('button', { onclick: () => this.example() }, 'Example'), this.tries && h('button', { onclick: () => { app.finish(this.id, this.tries, false); this.worked(P, true) } }, 'See it worked')].filter(Boolean)))
     const entry = answerEntry({
       typed: this.typed, onType: t => { this.typed = t },
       onCheck: n => {
         this.tries++
         if (n !== P.answer) { showSide(); return 'Not yet.' }
-        app.finish(this.id, this.tries, true); showSide()
-        const next = this.nextButton(); side.after(next); bar.querySelector('.right')?.remove(); next.focus({ preventScroll: true })
+        app.finish(this.id, this.tries, true); showSide(); if (this.isShared) warnIfNotSaving()
+        const next = this.nextButton(); side.after(next); if (!this.isShared) bar.querySelector('.right')?.remove(); next.focus({ preventScroll: true })
         entry.finish(); return `Yes, ${this.typed}.`
       },
     })
     showSide()
     this.desk(P, isBright(this.id, app.level(this.id)), [entry.box, side], entry.onKey)
   }
-  nextButton() { const next = app.next; return h('button.main', { onclick: () => go(next ? `#/${next.id}` : '#/') }, next ? `Next: ${next.name}` : 'Finish') }
+  onward() { return h('button', { onclick: () => go(app.next ? `#/${app.next.id}` : '#/') }, app.next ? 'Next' : 'Finish') }
+  /** After the question everyone shares, sending it comes first. */
+  nextButton() { if (this.isShared) return shareButton(app.sharedResult, 'Share'); const next = app.next; return h('button.main', { onclick: () => go(next ? `#/${next.id}` : '#/') }, next ? `Next: ${next.name}` : 'Finish') }
 
   /** A problem solved big. Drag anywhere on it to move through the working. */
   worked(P, isFinal) {
@@ -233,7 +229,7 @@ class Question {
       }
       from = null; isDragging = false
     }
-    const action = isFinal ? this.nextButton() : h('button.main', { onclick: () => this.solve() }, 'Your turn')
+    const action = isFinal ? this.isShared ? h('.pair', this.onward(), this.nextButton()) : this.nextButton() : h('button.main', { onclick: () => this.solve() }, 'Your turn')
     this.screen({
       content: h('.desk', stage, h('.side', words, row, action)), onLeave: () => scrubber.stop(),
       onKey: e => { if (e.key === 'ArrowRight') scrubber.go(step + 1); else if (e.key === 'ArrowLeft') scrubber.go(step - 1); else return false; return true },
@@ -294,7 +290,8 @@ function scratchPad(bright) {
 }
 
 // Sharing a finished day: how it went, never what the answers were
-export function shareCard({ entries, date, streak }) {
+const shareButton = (result, label) => h('button.main', { onclick: () => share(result) }, icon('share'), label)
+export function shareCard({ entries, line }) {
   const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1350
   const c = canvas.getContext('2d'), [paper, ink, dim, first, second] = ['#F8F9FA', '#15171C', '#5B606B', '#C98416', '#2946C4']
   const box = (x, y, w, hh, r, color) => { c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, hh, r); c.fill() }
@@ -302,20 +299,20 @@ export function shareCard({ entries, date, streak }) {
   const rowHeight = 24, y0 = (450 - (104 + 18 + 42 + 22 + 20 + entries.length * rowHeight)) / 2, u = 104 / 664
   for (const [x, y, w, hh, color] of [[0, 0, 368, 368, second], [392, 0, 124, 368, first], [540, 0, 124, 368, first], [0, 392, 368, 124, first], [0, 540, 368, 124, first], [392, 392, 272, 272, ink]]) box(128 + x * u, y0 + y * u, w * u, hh * u, 28 * u, color)
   c.textAlign = 'center'; c.fillStyle = ink; c.font = `34px ${serif}`; c.fillText('Still thinking', 180, y0 + 154)
-  c.fillStyle = dim; c.font = '14px system-ui, sans-serif'; c.fillText(`${date}, ${streak}`, 180, y0 + 178)
+  c.fillStyle = dim; c.font = '14px system-ui, sans-serif'; c.fillText(line, 180, y0 + 178)
   c.textAlign = 'left'
+  c.font = `15px ${serif}`
+  // A single line sits in the middle.
+  const x = entries.length > 1 ? 75 : (360 - 44 - c.measureText(entries[0].name).width) / 2
   entries.forEach(({ name, mark }, i) => {
     const y = y0 + 206 + i * rowHeight
-    if (mark === 'shown') { c.strokeStyle = dim; c.lineWidth = 1.5; c.beginPath(); c.roundRect(75.75, y + .75, 32.5, 11.5, 2.5); c.stroke() } else box(75, y, 34, 13, 3, mark === 'first' ? second : first)
-    c.fillStyle = ink; c.font = `15px ${serif}`; c.fillText(name, 119, y + 12)
+    if (mark === 'shown') { c.strokeStyle = dim; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x + .75, y + .75, 32.5, 11.5, 2.5); c.stroke() } else box(x, y, 34, 13, 3, mark === 'first' ? second : first)
+    c.fillStyle = ink; c.font = `15px ${serif}`; c.fillText(name, x + 44, y + 12)
   })
   return canvas
 }
-async function share() {
-  const result = app.result
-  if (!result) return
-  const squares = { first: '🟦', later: '🟧', shown: '⬜' }
-  const text = `Still Thinking, ${result.date}\n${result.entries.map(e => squares[e.mark]).join('')}\n${result.streak}\n${location.origin}${location.pathname}`
+async function share(result) {
+  const text = `${result.text}\n${location.origin}${location.pathname}`
   const blob = await new Promise(done => shareCard(result).toBlob(done, 'image/png'))
   const files = blob ? [new File([blob], 'Still Thinking.png', { type: 'image/png' })] : []
   // Phones and tablets have a share sheet. A laptop gets the picture, a copy button and a save button.
@@ -328,4 +325,6 @@ async function share() {
   box.addEventListener('close', () => url && URL.revokeObjectURL(url))
 }
 
+// Someone new lands on the question itself, not on a page about it.
+if (app.isNew && !location.hash) history.replaceState(null, '', `#/${shared.id}`)
 show()

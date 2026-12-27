@@ -13,6 +13,10 @@ const order = Object.fromEntries(Object.entries(bank.turns).map(([realm, levels]
 export function kindsAt(realm, level) { return bank.kinds.filter(k => k.realm === realm && k.level === level) }
 export const turn = (realm, level, day) => { const turns = order[realm][level - 1]; return turns[mod(day, turns.length)] }
 
+/** Today's question, the same for everyone. The list starts on 26 December 2026, which is day 1. */
+export const sharedNumber = day => Math.max(day + 7, 1)
+export const sharedTurn = day => { const [k, row] = bank.everyone[mod(day + 6, bank.everyone.length)]; return [bank.kinds[k], row] }
+
 const operations = {
   '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b, '//': (a, b) => Math.floor(a / b),
   '%': (a, b) => a - b * Math.floor(a / b), '**': (a, b) => a ** b, '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b,

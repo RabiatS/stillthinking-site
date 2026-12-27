@@ -38,7 +38,7 @@ case 'settle': { const [value, rate] = P.v; return `y′ = ${value * rate} − $
 case 'separable': { const [start, , ] = P.v; return `yy′ = x,  y(0) = ${start}` }
 case 'secondOrder': { const [p, q] = P.v; return `y″ − ${p + q}y′ + ${p * q}y = 0` }
 case 'betterDeal': { const [n1, each1, n2, each2] = P.v; return `${n1} eggs cost ${dollars(n1 * each1)}. ${n2} eggs cost ${dollars(n2 * each2)}.` }
-case 'discount': { const [price, off, extra] = P.v; return `A $${price} jacket is ${off}% off. Your code takes another ${extra}% off the sale price.` }
+case 'discount': { const [price, off, extra] = P.v; return `A jacket that costs $${price} is ${off}% off. Your code takes another ${extra}% off the sale price.` }
 case 'breakEven': { const [fee, member, guest] = P.v; return `A gym charges $${guest} a visit. Members pay $${fee} once, then $${member} a visit.` }
 case 'positiveTest': { const [sick, alarms] = P.v; return `Of 1,000 people, ${sick} have an illness. A test catches all ${sick}, but also flags ${alarms} healthy people.` }
 case 'fence': { const [length] = P.v; return `You have ${length} m of fence for a rectangular yard. One side is the house, so it needs no fence.` }
