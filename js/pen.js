@@ -1,20 +1,8 @@
 // Math on the page: printed for the question, handwritten for the working.
 import { glyphs } from './glyphs.js'
 import { surface, palette } from './sketch.js'
-
-/** Reads `x^2`, `e^{−x}` and `∫_{0}^{3}`. */
-export function parse(string) {
-  const tokens = []
-  let place = 'line', inBraces = false
-  for (const c of string) {
-    if (c === '^' && !inBraces) place = 'raised'
-    else if (c === '_' && !inBraces) place = 'lowered'
-    else if (c === '{' && place !== 'line') inBraces = true
-    else if (c === '}' && inBraces) { inBraces = false; place = 'line' }
-    else { tokens.push({ c, place }); if (!inBraces) place = 'line' }
-  }
-  return tokens
-}
+import { isFormula, parse, spoken, keepUnits } from './formula.js'
+export { spoken }
 
 const isLetter = c => /\p{L}/u.test(c)
 const short = new Set(['of', 'by', 'is', 'it', 'in', 'to', 'at', 'ln'])
@@ -28,24 +16,24 @@ function isInWord(i, tokens) {
   return run.length > 2 || (tokens[i].place === 'line' && short.has(run))
 }
 
-export const spoken = s => s.replaceAll('}^{', ' to ').replaceAll('^2', ' squared').replaceAll('^3', ' cubed').replaceAll('^', ' to the power ')
-  .replaceAll('∫', 'integral from ').replaceAll('_', '').replace(/[{}]/g, ' ').replaceAll('−', 'minus ').replaceAll('′', ' prime')
-
 export function printed(string, className, isStory) {
   const box = document.createElement('span')
   box.className = `math ${className ?? ''}`
-  if (isStory) { box.textContent = string; return box }
+  if (isStory && !isFormula) { box.textContent = string; return box }
   const said = document.createElement('span')
   said.className = 'said'; said.textContent = spoken(string)
   const shown = document.createElement('span')
   shown.setAttribute('aria-hidden', 'true')
-  const tokens = parse(string)
+  const tokens = parse(keepUnits(string))
   tokens.forEach(({ c, place }, i) => {
-    const piece = document.createElement(place === 'raised' ? 'sup' : place === 'lowered' ? 'sub' : isLetter(c) && !isInWord(i, tokens) ? 'i' : 'span')
-    if (place !== 'line' && isLetter(c)) piece.className = 'variable'
+    const piece = document.createElement(place === 'raised' ? 'sup' : place === 'lowered' ? 'sub' : !isFormula && isLetter(c) && !isInWord(i, tokens) ? 'i' : 'span')
+    if (!isFormula && place !== 'line' && isLetter(c)) piece.className = 'variable'
     if (c === '∫') piece.className = 'integral'
     piece.textContent = c
-    shown.append(piece)
+    // A number, its space and its unit stay on one line. A no-break space is too wide in some serif fonts.
+    if (c === '\u00a0' && shown.lastChild) { const joined = document.createElement('span'); joined.className = 'joined'; joined.append(shown.lastChild, ' '); shown.append(joined) }
+    else if (tokens[i - 1]?.c === '\u00a0') shown.lastChild.append(piece)
+    else shown.append(piece)
   })
   box.append(said, shown)
   return box
@@ -72,7 +60,7 @@ function layOut(string) {
   const strokes = []
   let x = 0, limits = null
   for (const { c, place } of parse(string)) {
-    if (c === ' ') { x += 5; continue }
+    if (c === ' ') { if (isFormula && limits !== null) { x = Math.max(x, limits); limits = null } x += 5; continue }
     if (!glyphs[c]) continue
     const glyph = strokesOf(c), small = 0.58
     let at = [x, 0], size = 1
@@ -81,6 +69,10 @@ function layOut(string) {
       x += glyph.advance
     } else if (place === 'raised') {
       size = small; at = [limits === null ? x - 0.5 : x, -4]; x += glyph.advance * small
+    } else if (isFormula) {
+      // Small figures sit side by side, and a charge goes back above them.
+      const from = limits ?? x - 1
+      size = small; at = [from, 9.5]; limits = from + glyph.advance * small
     } else {
       size = small; at = [x - 3, 13]; limits = x - 3 + glyph.advance * small + 2
     }

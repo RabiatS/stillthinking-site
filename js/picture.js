@@ -3,11 +3,13 @@
 import { draw as drawBuiltIn } from './figures.js'
 import { Graph, during } from './sketch.js'
 import { value, values, text } from './bank-reader.js'
+import { site } from './site.js'
 
 export function draw(P, s, p) {
   if (!P.kind) return drawBuiltIn(P, s, p)
   const v = values(P.kind, P.row)
-  for (let k = 0; k < 6; k++) v['s' + k] = during(k, p)
+  const count = P.kind.steps.length, along = site.isStretched ? p * count / (count - 1) : p
+  for (let k = 0; k < 6; k++) v['s' + k] = during(k, along)
   paint(P.kind.fig, s, v, {})
 }
 

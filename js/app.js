@@ -5,6 +5,8 @@ import { draw } from './picture.js'
 import { Sketch, surface, palette, serif } from './sketch.js'
 import { printed, handwriting, spoken } from './pen.js'
 import { Scrubber } from './scrubber.js'
+import { site } from './site.js'
+import { daySquare as mark, paintMark } from './mark.js'
 
 const main = document.getElementById('main'), bar = document.getElementById('bar'), toast = document.getElementById('toast')
 
@@ -33,8 +35,12 @@ const tool = (name, label, onclick, tag = 'button') => h(tag, { onclick, 'aria-l
 let toastTimer
 function say(text) { toast.textContent = text; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('on'), 2600) }
 
+/** The other sites. They work on anything, so nobody meets a link they cannot use. */
+const moreApps = () => h('section.more', h('h2', 'More from Still Thinking'),
+  h('.apps', site.others.map(a => h('a', { href: a.link }, h('img', { src: a.image, alt: '', width: 72, height: 72 }), a.name))))
+
 // Parts shared between screens
-const isBright = (id, level) => id === 'numbers' && level <= 2
+const { isBright } = site
 const promptOf = P => printed(P.prompt, P.isStory ? 'story' : P.isMatrix ? 'matrix' : '', P.isStory)
 const askOf = P => printed(P.ask, 'ask', !P.ask.includes('^'))
 const figure = (P, bright, progress = () => 0) => P.hasFigure && surface('figure', (c, w, hh) => draw(P, new Sketch(c, w, hh, palette(bright)), progress()))
@@ -42,8 +48,7 @@ const figure = (P, bright, progress = () => 0) => P.hasFigure && surface('figure
 let lastShown = null
 /** The icon, drawn live: it completes as the day's questions get done. */
 function daySquare(progress) {
-  const pieces = [1, 2, 3, 4, 5].map(() => h('i')), box = h('.square', { 'aria-hidden': 'true' }, pieces, h('b'), h('span', h('u'), h('u'), h('u')))
-  const fill = p => { pieces.forEach((el, i) => el.classList.toggle('on', p * 6 >= i + 0.999)); box.classList.toggle('whole', p >= 0.999) }
+  const { box, fill } = mark()
   if (lastShown === null) box.classList.add('arriving')
   fill(lastShown ?? 0); lastShown = progress
   setTimeout(() => fill(progress), 350)
@@ -55,7 +60,7 @@ let leave = () => {}, keys = null
 const go = path => { if (location.hash === path || (!location.hash && path === '#/')) show(); else location.hash = path }
 function screen({ title, content, header = [], onKey = null, onLeave = () => {} }) {
   leave(); leave = onLeave; keys = onKey
-  document.title = title ? `${title}, Still Thinking` : 'Still Thinking'
+  document.title = title ? `${title}, ${site.name}` : site.name
   bar.replaceChildren(...header.filter(Boolean)); main.replaceChildren(content)
   scrollTo(0, 0); main.focus({ preventScroll: true })
 }
@@ -104,10 +109,11 @@ function infoSheet() {
     ['Your streak', 'A day counts once you finish any question. You do not have to finish them all, or get it right first time.'],
     ['Your level', 'Each subject has its own. Two right first time in a row moves you up. Needing the working two days in a row moves you down.'],
     ['The example', 'It is the same kind of problem with different numbers. Drag across it, or use the arrow keys, to move through the working at your own speed.'],
+    ...site.about,
     ['Private', 'There is no account. Your streak and levels stay in this browser and are never sent anywhere. Clearing the browser clears them, and they do not move to the iPhone app.'],
   ]
   const box = sheet('How this works', h('.stack', about.map(([t, text]) => h('div', h('h2', t), h('p.dim', text))),
-    h('.foot', h('a', { href: 'privacy.html' }, 'Privacy'), h('a', { href: 'support.html' }, 'Support')), h('button.main', { onclick: () => box.close() }, 'Done')))
+    h('.foot', h('a', { href: '/privacy.html' }, 'Privacy'), h('a', { href: '/support.html' }, 'Support')), h('button.main', { onclick: () => box.close() }, 'Done')))
 }
 
 function today() {
@@ -120,14 +126,14 @@ function today() {
       P && (outcome ? handwriting([`=${P.answer}`], bright) : figure(P, bright)))
   })
   screen({
-    header: [h('span.title', ''), Object.assign(tool('info', 'How this works', infoSheet), { className: 'round right' })],
+    header: [h('span.title', site.subject), Object.assign(tool('info', 'How this works', infoSheet), { className: 'round right' })],
     content: h('.today',
       h('section.hero', daySquare(done / all.length),
         h('.words', h('h1', !next ? 'Done for today' : done ? 'Still thinking' : 'Ready to think?'), h('p.dim', !next ? app.hasChosen ? 'New questions tomorrow.' : 'A new question tomorrow.' : `${count(left)} ${done ? 'to go' : 'today'}`)),
         next ? h('button.main', { onclick: () => go(`#/${next.id}`) }, `${done ? 'Continue' : 'Start'} with ${next === shared ? 'today’s question' : next.name}`) : shareButton(app.result, 'Share today'),
         h('.streak', h('div', streak.length ? [h('.count', streak.length), h('.dim', streak.length === 1 ? 'day in a row' : 'days in a row')] : h('.soon', 'Starts today')),
           h('.week', { 'aria-hidden': 'true' }, streak.week.map((on, i) => h(on ? '.on' : 'div', h('i'), days[(weekday + 1 + i) % 7]))))),
-      h('section.cards', cards, h('button.wide-button', { onclick: subjectsSheet }, 'Choose subjects'))),
+      h('section.cards', cards, h('button.wide-button', { onclick: subjectsSheet }, 'Choose subjects'), moreApps())),
   })
 }
 
@@ -147,7 +153,7 @@ class Question {
     const level = app.level(this.id)
     screen({ title: this.realm.name, ...options, header: [
       Object.assign(tool('back', 'Back to today', () => go('#/')), { className: 'round' }),
-      this.isShared ? h('span.title.two', h('span', 'Still Thinking'), h('span.dim', `Today’s question, day ${sharedNumber(app.day)}`)) : h('span.title', this.realm.name),
+      this.isShared ? h('span.title.two', h('span', site.name), h('span.dim', `Today’s question, day ${sharedNumber(app.day)}`)) : h('span.title', this.realm.name),
       this.isShared ? Object.assign(tool('info', 'How this works', infoSheet), { className: 'round right' }) : canChange && level && !app.outcome(this.id) && h('button.right', { onclick: () => this.levels() }, levelName(level))] })
   }
   pick(level) { this.typed = ''; this.tries = 0; app.setLevel(this.id, level); this.example() }
@@ -293,11 +299,11 @@ function scratchPad(bright) {
 const shareButton = (result, label) => h('button.main', { onclick: () => share(result) }, icon('share'), label)
 export function shareCard({ entries, line }) {
   const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1350
-  const c = canvas.getContext('2d'), [paper, ink, dim, first, second] = ['#F8F9FA', '#15171C', '#5B606B', '#C98416', '#2946C4']
+  const c = canvas.getContext('2d'), [paper, ink, dim, first, second] = ['#F8F9FA', '#15171C', '#5B606B', ...site.cardColors]
   const box = (x, y, w, hh, r, color) => { c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, hh, r); c.fill() }
   c.scale(3, 3); c.fillStyle = paper; c.fillRect(0, 0, 360, 450)
   const rowHeight = 24, y0 = (450 - (104 + 18 + 42 + 22 + 20 + entries.length * rowHeight)) / 2, u = 104 / 664
-  for (const [x, y, w, hh, color] of [[0, 0, 368, 368, second], [392, 0, 124, 368, first], [540, 0, 124, 368, first], [0, 392, 368, 124, first], [0, 540, 368, 124, first], [392, 392, 272, 272, ink]]) box(128 + x * u, y0 + y * u, w * u, hh * u, 28 * u, color)
+  paintMark(c, 128, y0, u, { ink, first, second }, box)
   c.textAlign = 'center'; c.fillStyle = ink; c.font = `34px ${serif}`; c.fillText('Still thinking', 180, y0 + 154)
   c.fillStyle = dim; c.font = '14px system-ui, sans-serif'; c.fillText(line, 180, y0 + 178)
   c.textAlign = 'left'

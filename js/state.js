@@ -1,6 +1,7 @@
 // What is remembered, in this browser only. Same rules as the app's AppModel.swift.
 import { realms, realmNamed, shared, sharedNumber, sharedLevel, sharedQuestion, sharedExample, maxLevel, dayNumber, question, example, kindName, dateOf } from './daily.js'
-const key = 'stillthinking.v1'
+import { site } from './site.js'
+const { key, squares } = site
 const isShared = id => id === shared.id
 const isWhole = (n, low, high) => Number.isInteger(n) && n >= low && n <= high
 
@@ -87,18 +88,17 @@ export const app = {
     if (!app.hasChosen) return app.sharedResult
     const date = dateOf(day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
     const entries = app.today.map(r => ({ name: r.name, mark: markOf(app.outcome(r.id)) }))
-    return { entries, line: `${date}, ${streakText()}`, text: `Still Thinking, ${date}\n${entries.map(e => squares[e.mark]).join('')}\n${streakText()}` }
+    return { entries, line: `${date}, ${streakText()}`, text: `${site.name}, ${date}\n${entries.map(e => squares[e.mark]).join('')}\n${streakText()}` }
   },
   /** How the question everyone shares went, to compare with friends. Never the answer. */
   get sharedResult() {
     const o = app.outcome(shared.id)
     if (!o) return null
     const name = !o.isSolved ? 'Saw it worked' : o.tries === 1 ? 'Got it first try' : `Got it in ${o.tries} tries`, mark = markOf(o), number = sharedNumber(day)
-    return { entries: [{ name, mark }], line: `${shared.name}, day ${number}`, text: `Still Thinking, day ${number}\n${squares[mark]} ${name}\n${streakText()}` }
+    return { entries: [{ name, mark }], line: `${shared.name}, day ${number}`, text: `${site.name}, day ${number}\n${squares[mark]} ${name}\n${streakText()}` }
   },
 }
 
-const squares = { first: '🟦', later: '🟧', shown: '⬜' }
 const markOf = o => !o.isSolved ? 'shown' : o.tries === 1 ? 'first' : 'later'
 const streakText = () => { const n = app.streak.length; return n === 1 ? '1 day in a row' : `${n} days in a row` }
 

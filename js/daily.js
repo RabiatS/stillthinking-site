@@ -2,17 +2,9 @@
 import { builtIn, answer } from './problem.js'
 import { read, turn, kindsAt, sharedTurn, sharedNumber } from './bank-reader.js'
 import { prompt, ask, steps } from './lesson.js'
+import { site } from './site.js'
 
-export const realms = [
-  { id: 'numbers', name: 'Numbers', hint: 'Sums, percentages, primes' },
-  { id: 'algebra', name: 'Algebra', hint: 'Finding x' },
-  { id: 'geometry', name: 'Geometry', hint: 'Shapes, angles, distance' },
-  { id: 'graphs', name: 'Graphs', hint: 'Lines and curves' },
-  { id: 'linear', name: 'Linear algebra', hint: 'Vectors, matrices, machine learning' },
-  { id: 'calculus', name: 'Calculus', hint: 'Change and area' },
-  { id: 'change', name: 'Differential equations', hint: 'How things grow and settle' },
-  { id: 'life', name: 'Real life', hint: 'Money, health, choices' },
-]
+export const { realms } = site
 /** The one question everyone shares. It has no level to choose, and is not one of the subjects. */
 export const shared = { id: 'today', name: 'Today’s question' }
 export const realmNamed = id => id === shared.id ? shared : realms.find(r => r.id === id)

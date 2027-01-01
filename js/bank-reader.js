@@ -1,5 +1,7 @@
 // Reads the question bank, the same way the app's Core/Bank.swift does. The bank itself is bank.js, made by questions/build.py.
 import bank from './bank.js'
+import { site } from './site.js'
+import { plain as plainWords } from './formula.js'
 
 export const kinds = bank.kinds
 const mod = (a, n) => ((a % n) + n) % n
@@ -13,9 +15,9 @@ const order = Object.fromEntries(Object.entries(bank.turns).map(([realm, levels]
 export function kindsAt(realm, level) { return bank.kinds.filter(k => k.realm === realm && k.level === level) }
 export const turn = (realm, level, day) => { const turns = order[realm][level - 1]; return turns[mod(day, turns.length)] }
 
-/** Today's question, the same for everyone. The list starts on 26 December 2026, which is day 1. */
-export const sharedNumber = day => Math.max(day + 7, 1)
-export const sharedTurn = day => { const [k, row] = bank.everyone[mod(day + 6, bank.everyone.length)]; return [bank.kinds[k], row] }
+/** Today's question, the same for everyone. */
+export const sharedNumber = day => Math.max(day + site.daysBefore + 1, 1)
+export const sharedTurn = day => { const [k, row] = bank.everyone[mod(day + site.daysBefore, bank.everyone.length)]; return [bank.kinds[k], row] }
 
 const operations = {
   '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b, '//': (a, b) => Math.floor(a / b),
@@ -66,7 +68,7 @@ export function read(kind, row) {
   const v = values(kind, row)
   return {
     prompt: text(kind.prompt, v), ask: text(kind.ask, v), answer: Math.round(value(kind.answer, v)) + 0,
-    steps: kind.steps.map(([line, why]) => ({ line: text(line, v), why: text(why, v) })),
+    steps: kind.steps.map(([line, why]) => ({ line: text(line, v), why: plainWords(text(why, v)) })),
     isStory: kind.story, isMatrix: kind.matrix, hasFigure: kind.fig.length > 0,
   }
 }

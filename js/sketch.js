@@ -1,5 +1,6 @@
 // The drawing surface the figures use: 100 by 66, scaled to fit. Matches Figures/Sketch.swift.
 import { range, short } from './problem.js'
+import { isFormula, parse } from './formula.js'
 
 export const serif = 'ui-serif, "New York", Charter, "Iowan Old Style", Cambria, "Times New Roman", serif'
 export const stillness = matchMedia('(prefers-reduced-motion: reduce)')
@@ -94,9 +95,21 @@ export class Sketch {
     const [[string, x, y, size = 6, color = 'ink'], { opacity = 1, anchor = 'center', italic }] = sort(args)
     if (opacity > 0.01) this.with(color, opacity, c => {
       c.font = `${italic ? 'italic ' : ''}${size * this.k}px ${serif}`
-      c.textAlign = anchor; c.textBaseline = 'middle'
+      c.textBaseline = 'middle'
+      if (isFormula && /[_^]/.test(string)) return this.formula(string, x, y, size * this.k, anchor)
+      c.textAlign = anchor
       c.fillText(string, this.X(x), this.Y(y) + size * this.k * 0.04)
     })
+  }
+  /** Words with small figures in them, laid out piece by piece. */
+  formula(string, x, y, size, anchor) {
+    const { c } = this, font = place => { c.font = `${place === 'line' ? size : size * 0.66}px ${serif}` }
+    const pieces = parse(string).reduce((all, t) => { all.at(-1)?.place === t.place ? all.at(-1).c += t.c : all.push({ ...t }); return all }, [])
+    for (const p of pieces) { font(p.place); p.width = c.measureText(p.c).width }
+    const width = pieces.reduce((sum, p) => sum + p.width, 0)
+    let at = this.X(x) - (anchor === 'center' ? width / 2 : anchor === 'right' ? width : 0)
+    c.textAlign = 'left'
+    for (const p of pieces) { font(p.place); c.fillText(p.c, at, this.Y(y) + size * (p.place === 'raised' ? -0.24 : p.place === 'lowered' ? 0.24 : 0.04)); at += p.width }
   }
   clipped(x, y, w, h, paint) {
     this.c.save(); this.c.beginPath(); this.c.rect(this.X(x), this.Y(y), w * this.k, h * this.k); this.c.clip()
