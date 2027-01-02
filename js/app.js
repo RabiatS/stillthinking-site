@@ -132,7 +132,8 @@ function today() {
         h('.words', h('h1', !next ? 'Done for today' : done ? 'Still thinking' : 'Ready to think?'), h('p.dim', !next ? app.hasChosen ? 'New questions tomorrow.' : 'A new question tomorrow.' : `${count(left)} ${done ? 'to go' : 'today'}`)),
         next ? h('button.main', { onclick: () => go(`#/${next.id}`) }, `${done ? 'Continue' : 'Start'} with ${next === shared ? 'today’s question' : next.name}`) : shareButton(app.result, 'Share today'),
         h('.streak', h('div', streak.length ? [h('.count', streak.length), h('.dim', streak.length === 1 ? 'day in a row' : 'days in a row')] : h('.soon', 'Starts today')),
-          h('.week', { 'aria-hidden': 'true' }, streak.week.map((on, i) => h(on ? '.on' : 'div', h('i'), days[(weekday + 1 + i) % 7]))))),
+          h('.week', { 'aria-hidden': 'true' }, streak.week.map((on, i) => h(on ? '.on' : 'div', h('i'), days[(weekday + 1 + i) % 7])))),
+        site.store.isPublic && h('a.button', { href: `https://apps.apple.com/app/id${site.store.id}` }, 'Get it on the App Store')),
       h('section.cards', cards, h('button.wide-button', { onclick: subjectsSheet }, 'Choose subjects'), moreApps())),
   })
 }

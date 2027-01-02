@@ -18,6 +18,8 @@ export const site = {
   squares: { first: '🟩', later: '🟪', shown: '⬜' },
   cardColors: ['#9A3F9E', '#0B7A66'],
   about: [['Real life', 'Chemistry from the kitchen, the medicine cabinet and the road. It is for practice, never medical advice.']],
+  /** The app, once Apple has approved it. Until then the link leads nowhere, so the button stays hidden. */
+  store: { id: '6852666506', isPublic: false },
   others: [{ name: 'Daily Math', link: '../', image: '../images/math.png' }, { name: 'Daily Physics', link: '../physics/', image: '../images/physics.png' }],
   units: String.raw`°C|g|mg|kg|mL|L|mol|kJ|J|K|mV|nM|nm|pm|A|C`, said: { '→': ' makes ', '⇌': ' in balance with ' },
   mark: {

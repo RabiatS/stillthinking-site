@@ -20,5 +20,7 @@ export const site = {
   squares: { first: '🟦', later: '🟧', shown: '⬜' },
   cardColors: ['#C98416', '#2946C4'],
   about: [],
+  /** The app, once Apple has approved it. Until then the link leads nowhere, so the button stays hidden. */
+  store: { id: '6852584035', isPublic: false },
   others: [{ name: 'Daily Chemistry', link: 'chemistry/', image: 'images/chemistry.png' }, { name: 'Daily Physics', link: 'physics/', image: 'images/physics.png' }],
 }

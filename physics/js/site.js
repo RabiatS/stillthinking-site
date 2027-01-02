@@ -17,6 +17,8 @@ export const site = {
   squares: { first: '🟧', later: '🟦', shown: '⬜' },
   cardColors: ['#0F6B84', '#B04A16'],
   about: [['Real life', 'Physics from the road, the kitchen and the power bill. Numbers are rounded for practice, so do not plan anything important with them.']],
+  /** The app, once Apple has approved it. Until then the link leads nowhere, so the button stays hidden. */
+  store: { id: '6852854563', isPublic: false },
   others: [{ name: 'Daily Math', link: '../', image: '../images/math.png' }, { name: 'Daily Chemistry', link: '../chemistry/', image: '../images/chemistry.png' }],
   units: String.raw`°C|g|kg|cm|mm|km|m/s|m|s|kJ|J|kWh|Wh|W|K|kPa|N|V|Hz|kHz|dB|nm|eV|GeV|ohms|A`, said: { '→': ' to ' },
   mark: {
